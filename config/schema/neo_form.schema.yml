@@ -99,6 +99,24 @@ neo_form.settings.item:
     border_color_focus:
       type: string
       label: Border focus color
+    help_icon_color:
+      type: string
+      label: Help icon color
+    help_icon_color_hover:
+      type: string
+      label: Help icon hover color
+    invalid_color:
+      type: string
+      label: Invalid color
+    base_color_invalid:
+      type: string
+      label: Invalid background color
+    border_color_invalid:
+      type: string
+      label: Invalid border color
+    ring_color_invalid:
+      type: string
+      label: Invalid ring color
     border_width:
       type: string
       label: Border width

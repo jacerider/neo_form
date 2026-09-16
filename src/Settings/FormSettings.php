@@ -110,6 +110,16 @@ class FormSettings extends SettingsBase {
         'border_color' => $this->t('Border Color'),
         'border_color_hover' => $this->t('Border Hover Color'),
         'border_color_focus' => $this->t('Border Focus Color'),
+        'help_icon_color' => $this->t('Help Icon Color'),
+        'help_icon_color_hover' => $this->t('Help Icon Hover Color'),
+        // The emitter turns `x_color` into `--form-item-x`, so these four land
+        // on the invalid tokens neo_base declares. Worth setting when a brand's
+        // primary is close enough to its alert colour that a focused field and
+        // an errored one read the same.
+        'invalid_color' => $this->t('Invalid Color'),
+        'base_color_invalid' => $this->t('Invalid Background Color'),
+        'border_color_invalid' => $this->t('Invalid Border Color'),
+        'ring_color_invalid' => $this->t('Invalid Ring Color'),
       ] as $key => $label) {
         $defaultValue = $this->getValue(['themes', $themeId, 'item', $key]);
         $subform['item'][$key] = [
