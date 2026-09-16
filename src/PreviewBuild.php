@@ -42,14 +42,20 @@ final class PreviewBuild {
       'inline' => t('Inline'),
       'inline_buttons' => t('Inline Buttons'),
       'inline_buttons_outline' => t('Inline Buttons Outline'),
+      'inline_buttons_text' => t('Inline Buttons Text'),
       'inline_elements' => t('Inline Elements'),
       'grid_buttons' => t('Grid Buttons'),
     ];
 
+    // No `2xs` here. It exists as the floor of the button-chip ramp in
+    // form-element-label--type-checkbox.html.twig, but it is not a first-class
+    // size: an input, a legend, a summary or a button given `2xs` falls through
+    // every ladder and renders at the `md` default, so listing it would show a
+    // row claiming to be smaller than `xs` while rendering larger.
     $sizes = [
-      'md' => t('Medium'),
       'xs' => t('Extra Small'),
       'sm' => t('Small'),
+      'md' => t('Medium'),
       'lg' => t('Large'),
       'xl' => t('Extra Large'),
     ];
@@ -299,6 +305,34 @@ final class PreviewBuild {
       ],
     ];
 
+    // A fieldset whose rows are themselves fieldsets, each carrying its state
+    // controls in the legend. This is the shape Neo Alchemist's component
+    // editor builds for a nested prop (a heading's supertitle/title/subtitle),
+    // and it is the one that catches regressions the flat examples above miss:
+    // the label, the chips and the control below them all have to land on the
+    // same insets once the nested card drops its chrome, and the chips have to
+    // stay quieter than the label they sit beside at every size.
+    foreach ($sizes as $size => $label) {
+      $build['containers']['fieldset_nested'][$size] = [
+        '#type' => 'fieldset',
+        '#title' => t('Nested rows (@size)', ['@size' => $label]),
+        '#neo_size' => $size,
+        'options' => self::legendStateControls(),
+      ];
+      foreach (['one' => t('Nested One'), 'two' => t('Nested Two')] as $key => $childLabel) {
+        $build['containers']['fieldset_nested'][$size][$key] = [
+          '#type' => 'fieldset',
+          '#title' => $childLabel,
+          'options' => self::legendStateControls(),
+          'textfield' => [
+            '#type' => 'textfield',
+            '#placeholder' => t('Placeholder...'),
+            '#default_value' => '',
+          ],
+        ];
+      }
+    }
+
     $build['buttons'] = [
       '#type' => 'details',
       '#title' => t('Buttons'),
@@ -459,6 +493,44 @@ final class PreviewBuild {
         self::processElements($element);
       }
     }
+  }
+
+  /**
+   * A field's state controls, rendered as chips on the legend row.
+   *
+   * The container is what puts them on the label row: `neoRegion()` only
+   * relocates a child into `legend_end` when the parent has a title, and
+   * `form--inline-min` is what stops the chips stretching to fill it.
+   *
+   * No `#neo_size` on the checkboxes — they take the fieldset's, which is the
+   * point of the example. The button styles then render one step quieter than
+   * whatever that is, so the chips stay below the label they sit beside.
+   *
+   * @return array
+   *   The render array for the container and its checkboxes.
+   */
+  protected static function legendStateControls(): array {
+    $controls = [
+      '#type' => 'container',
+      '#neo_region' => 'legend_end',
+      '#attributes' => [
+        'class' => [
+          'form--inline',
+          'form--inline-min',
+          'whitespace-nowrap',
+          'items-center',
+        ],
+      ],
+    ];
+    foreach (['default' => t('Default'), 'hide' => t('Hide')] as $key => $label) {
+      $controls[$key] = [
+        '#type' => 'checkbox',
+        '#title' => $label,
+        '#default_value' => FALSE,
+        '#neo_style' => 'inline_buttons',
+      ];
+    }
+    return $controls;
   }
 
 }
