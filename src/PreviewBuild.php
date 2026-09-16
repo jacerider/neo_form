@@ -172,6 +172,7 @@ final class PreviewBuild {
         $build['radios'][$size][$style] = [
           '#type' => 'radios',
           '#title' => t('Style: (@style)', ['@style' => $style_label]),
+          '#description' => t('This is a radio.'),
           '#options' => $options,
           '#default_value' => key($options),
           '#neo_size' => $size,
