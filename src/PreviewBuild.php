@@ -156,13 +156,13 @@ final class PreviewBuild {
     foreach ($sizes as $size => $label) {
       $build['radios'][$size] = [
         '#type' => 'fieldset',
-        '#title' => t('Checkboxes (@size)', ['@size' => $label]),
+        '#title' => t('Radios (@size)', ['@size' => $label]),
         '#neo_size' => $size,
       ];
       $build['radios'][$size]['default'] = [
         '#type' => 'radios',
         '#title' => t('Style: Default'),
-        '#description' => t('This is a checkbox.'),
+        '#description' => t('This is a radio.'),
         '#options' => $options,
         '#default_value' => key($options),
         '#neo_size' => $size,
@@ -489,6 +489,29 @@ final class PreviewBuild {
       '#description' => t('This description renders inline.'),
       '#tooltip' => t('Set with <code>#tooltip</code>, which is a tooltip in every mode — the setting governs help text that was not written with one in mind.'),
     ];
+
+    $build['descriptions']['option_styles'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Help on an option'),
+      '#description' => t('A help icon belongs beside a label, not inside a control. Where the label is only a label the icon renders after it; where the option is drawn as a chip the label is the control, so the icon is dropped and the chip itself becomes the trigger.'),
+      '#description_display' => 'before',
+    ];
+
+    $build['descriptions']['option_styles']['plain'] = [
+      '#type' => 'checkbox',
+      '#title' => t('Default style — icon beside the label'),
+      '#tooltip' => t('The label is text next to the box, so the icon sits after it.'),
+    ];
+
+    foreach (['inline_buttons', 'inline_buttons_outline', 'inline_buttons_text'] as $style) {
+      $build['descriptions']['option_styles'][$style] = [
+        '#type' => 'checkbox',
+        '#title' => t('Chip (@style) — the chip is the trigger', ['@style' => $style]),
+        '#neo_style' => $style,
+        '#neo_size' => 'xs',
+        '#tooltip' => t('No icon here: hovering or focusing the chip opens this.'),
+      ];
+    }
 
     $build['descriptions']['invisible'] = [
       '#type' => 'textfield',
@@ -910,12 +933,19 @@ final class PreviewBuild {
         ],
       ],
     ];
-    foreach (['default' => t('Default'), 'hide' => t('Hide')] as $key => $label) {
+    foreach ([
+      'default' => [t('Default'), t('Use the value this prop was given when the component was saved.')],
+      'hide' => [t('Hide'), t('Leave this prop out of the rendered component entirely.')],
+    ] as $key => [$label, $help]) {
       $controls[$key] = [
         '#type' => 'checkbox',
         '#title' => $label,
         '#default_value' => FALSE,
         '#neo_style' => 'inline_buttons',
+        // Carrying help is the point: this is the shape Alchemist's per-prop
+        // state chips have, and it is where a help icon injected into the label
+        // would land inside the chip rather than beside it.
+        '#tooltip' => $help,
       ];
     }
     return $controls;
