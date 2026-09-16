@@ -2,6 +2,7 @@
 
 namespace Drupal\neo_form;
 
+use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Render\Element;
 
 /**
@@ -416,6 +417,88 @@ final class PreviewBuild {
       }
     }
 
+    // States. The tab this page most needed and did not have: a form's sizes
+    // and styles are the part that rarely breaks, and its states are the part
+    // that does. Nothing here was visible anywhere before, which is how the
+    // invalid state came to be emitted by the templates and defined by no CSS
+    // at all.
+    $build['states'] = [
+      '#type' => 'details',
+      '#title' => t('States'),
+      '#tree' => TRUE,
+      '#group' => 'tabs',
+    ];
+
+    $build['states']['note'] = [
+      '#markup' => '<div class="form-item description">' . t('Hover and focus cannot be drawn on a static page — reach for the fields below to see them. Everything else is rendered in the state it is labelled with.') . '</div>',
+    ];
+
+    foreach (self::stateExamples() as $group => $elements) {
+      $build['states'][$group] = [
+        '#type' => 'fieldset',
+        '#title' => $elements['#title'],
+      ] + array_diff_key($elements, ['#title' => NULL]);
+    }
+
+    // Descriptions. The comparison a site needs in order to choose between
+    // neo_tooltip's `tooltip`, `auto` and `inline` modes, which until now could
+    // not be seen side by side anywhere — the fields above all carry
+    // descriptions, and every one of them was being swallowed.
+    $build['descriptions'] = [
+      '#type' => 'details',
+      '#title' => t('Descriptions'),
+      '#tree' => TRUE,
+      '#group' => 'tabs',
+    ];
+
+    $build['descriptions']['inline'] = [
+      '#type' => 'textfield',
+      '#title' => t('Inline description'),
+      '#placeholder' => t('Placeholder...'),
+      '#description' => t('Rendered under the field, the way Drupal renders it. Opted out of the tooltip pipeline with <code>#tooltip: FALSE</code>.'),
+      '#tooltip' => FALSE,
+    ];
+
+    $build['descriptions']['tooltip'] = [
+      '#type' => 'textfield',
+      '#title' => t('Description as a tooltip'),
+      '#placeholder' => t('Placeholder...'),
+      '#description' => t('Moved into a tooltip, with a help icon beside the label. Still rendered for screen readers.'),
+    ];
+
+    $build['descriptions']['long'] = [
+      '#type' => 'textfield',
+      '#title' => t('Long description'),
+      '#placeholder' => t('Placeholder...'),
+      '#description' => t('Reference text a builder reads while typing rather than a hint they read once. In <em>auto</em> mode anything past the length cutoff stays inline for exactly this reason: a tooltip that closes on blur is the wrong container for something you need while the field has focus.'),
+      '#tooltip' => FALSE,
+    ];
+
+    $build['descriptions']['structured'] = [
+      '#type' => 'textfield',
+      '#title' => t('Structured description'),
+      '#placeholder' => t('Placeholder...'),
+      '#description' => t('<p>Descriptions are not always one sentence:</p><ul><li>A list of allowed values</li><li>A worked example</li><li>A link to longer documentation</li></ul>'),
+      '#tooltip' => FALSE,
+    ];
+
+    $build['descriptions']['explicit'] = [
+      '#type' => 'textfield',
+      '#title' => t('Explicit tooltip'),
+      '#placeholder' => t('Placeholder...'),
+      '#description' => t('This description renders inline.'),
+      '#tooltip' => t('Set with <code>#tooltip</code>, which is a tooltip in every mode — the setting governs help text that was not written with one in mind.'),
+    ];
+
+    $build['descriptions']['invisible'] = [
+      '#type' => 'textfield',
+      '#title' => t('Invisible description'),
+      '#placeholder' => t('Placeholder...'),
+      '#description' => t('Rendered for screen readers only. This is what a description moved into a tooltip becomes.'),
+      '#description_display' => 'invisible',
+      '#tooltip' => FALSE,
+    ];
+
     $build['other'] = [
       '#type' => 'details',
       '#title' => t('Other'),
@@ -438,10 +521,164 @@ final class PreviewBuild {
       '#required' => FALSE,
     ];
 
+    // The rest of the element types a real form is built from. Several of these
+    // already had dedicated CSS and no example anywhere to check it against —
+    // `number` has form/number-plus-minus.css, and the multi-value textfield
+    // has form/tagify.css.
+    $build['other']['number'] = [
+      '#type' => 'number',
+      '#title' => t('Number'),
+      '#description' => t('Rendered with the plus/minus control.'),
+      '#default_value' => 5,
+      '#min' => 0,
+      '#max' => 100,
+    ];
+
+    $build['other']['range'] = [
+      '#type' => 'range',
+      '#title' => t('Range'),
+      '#default_value' => 40,
+      '#min' => 0,
+      '#max' => 100,
+    ];
+
+    $build['other']['date'] = [
+      '#type' => 'date',
+      '#title' => t('Date'),
+    ];
+
+    $build['other']['datetime'] = [
+      '#type' => 'datetime',
+      '#title' => t('Date and time'),
+      // Datetime::processDatetime() reads the default value's date and time
+      // parts without checking, so an element with none warns on every build.
+      '#default_value' => new DrupalDateTime('now'),
+    ];
+
+    $build['other']['email'] = [
+      '#type' => 'email',
+      '#title' => t('Email'),
+      '#placeholder' => t('name@example.com'),
+    ];
+
+    $build['other']['url'] = [
+      '#type' => 'url',
+      '#title' => t('URL'),
+      '#placeholder' => t('https://example.com'),
+    ];
+
+    $build['other']['tel'] = [
+      '#type' => 'tel',
+      '#title' => t('Telephone'),
+    ];
+
+    $build['other']['password_confirm'] = [
+      '#type' => 'password_confirm',
+      '#title' => t('Password'),
+    ];
+
+    $build['other']['machine_name'] = [
+      '#type' => 'machine_name',
+      '#title' => t('Machine name'),
+      // No source field on a preview, so the JS that normally drives this has
+      // nothing to follow; shown for its styling, not its behaviour.
+      '#machine_name' => ['exists' => [self::class, 'machineNameExists']],
+      '#required' => FALSE,
+      '#disabled' => TRUE,
+      '#default_value' => 'example_machine_name',
+    ];
+
+    $build['other']['tableselect'] = [
+      '#type' => 'tableselect',
+      '#title' => t('Table select'),
+      '#header' => ['label' => t('Label'), 'kind' => t('Kind')],
+      '#options' => [
+        'one' => ['label' => t('First row'), 'kind' => t('Example')],
+        'two' => ['label' => t('Second row'), 'kind' => t('Example')],
+        'three' => ['label' => t('Third row'), 'kind' => t('Example')],
+      ],
+      '#empty' => t('Nothing to select.'),
+    ];
+
+    // Layouts. `form/inline.css` is 114 lines and had no example on this page,
+    // so the one part of the form language that decides how a real form is
+    // arranged was the part that could not be looked at.
+    $build['layouts'] = [
+      '#type' => 'details',
+      '#title' => t('Layouts'),
+      '#tree' => TRUE,
+      '#group' => 'tabs',
+    ];
+
+    // The layout class goes on a container inside the fieldset, not on the
+    // fieldset itself: fieldset.html.twig renders its children inside
+    // `.fieldset--content`, so a flex or grid declared on the outer element has
+    // one child to lay out and the fields underneath stay stacked.
+    $build['layouts']['inline'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Inline'),
+    ];
+    $build['layouts']['inline']['fields'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['form--inline']],
+    ];
+    foreach (['first' => t('First'), 'second' => t('Second'), 'third' => t('Third')] as $key => $label) {
+      $build['layouts']['inline']['fields'][$key] = [
+        '#type' => 'textfield',
+        '#title' => $label,
+        '#placeholder' => t('Placeholder...'),
+      ];
+    }
+
+    $build['layouts']['columns'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Two columns'),
+    ];
+    $build['layouts']['columns']['fields'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['grid', 'md:grid-cols-2', 'gap-form-item']],
+    ];
+    foreach ([
+      'given' => t('Given name'),
+      'family' => t('Family name'),
+      'city' => t('City'),
+      'postcode' => t('Postcode'),
+    ] as $key => $label) {
+      $build['layouts']['columns']['fields'][$key] = [
+        '#type' => 'textfield',
+        '#title' => $label,
+        '#placeholder' => t('Placeholder...'),
+      ];
+    }
+
+    $build['layouts']['actions'] = [
+      '#type' => 'actions',
+    ];
+    $build['layouts']['actions']['save'] = [
+      '#type' => 'submit',
+      '#value' => t('Save'),
+      '#neo_style' => 'primary',
+    ];
+    $build['layouts']['actions']['preview'] = [
+      '#type' => 'submit',
+      '#value' => t('Preview'),
+    ];
+    // No destructive action in this row. Button variants have a tab of their
+    // own, and an actions bar on the Layouts tab is here to show the bar, not
+    // to re-run that ramp.
+    $build['layouts']['actions']['cancel'] = [
+      '#type' => 'submit',
+      '#value' => t('Cancel'),
+      '#neo_style' => 'text',
+    ];
+
+    // Grouped with the rest rather than dangling below the tab set, which is
+    // where a missing `#group` had left it.
     $build['titles'] = [
       '#type' => 'details',
       '#title' => t('Titles'),
       '#tree' => TRUE,
+      '#group' => 'tabs',
     ];
 
     foreach ([
@@ -470,7 +707,7 @@ final class PreviewBuild {
       ];
     }
 
-    self::processElements($build);
+    self::processElements($build, $isForm);
     return $build;
   }
 
@@ -479,20 +716,155 @@ final class PreviewBuild {
    *
    * @param array $build
    *   The build array to process.
+   * @param bool $isForm
+   *   Whether a form builder is going to walk this build.
    */
-  protected static function processElements(array &$build): void {
+  protected static function processElements(array &$build, bool $isForm = TRUE): void {
     foreach (Element::children($build) as $key) {
       $element = &$build[$key];
       if (is_array($element)) {
         if (isset($element['#type'])) {
           $element['#id'] = $element['#id'] ?? 'neo-' . $key;
-          $element['#value'] = $element['#value'] ?? NULL;
+          // Only off-form. FormBuilder::handleInputElement() tests for the key
+          // with array_key_exists(), not isset(), so stamping a NULL here tells
+          // it the value is already resolved and it skips the element's own
+          // value callback. Composite elements then read `#value['date']` and
+          // friends off NULL and warn on every build — which `datetime` did.
+          // Rendered without a form builder there is nothing to skip, and the
+          // key still has to exist.
+          if (!$isForm) {
+            $element['#value'] = $element['#value'] ?? NULL;
+          }
           $element['#title_display'] = $element['#title_display'] ?? 'before';
           $element['#description_display'] = $element['#description_display'] ?? 'after';
         }
-        self::processElements($element);
+        self::processElements($element, $isForm);
       }
     }
+  }
+
+  /**
+   * One fieldset per element type, each rendering that type in every state.
+   *
+   * The invalid state is produced the way core produces it, not by stamping the
+   * class by hand: `RenderElementBase::setAttributes()` adds `.error` and
+   * `aria-invalid` when an element carries `#errors` and `#validated`, so
+   * seeding those two properties routes this through the same code a failed
+   * submit does. A hand-written class would drift from what real forms emit,
+   * which is exactly how the invalid state came to have no styling at all.
+   *
+   * There is no inline message here because Drupal does not render one:
+   * FormPreprocess::preprocessFormElement() sets `$variables['errors'] = NULL`
+   * unconditionally, under the comment "Suppress error messages", and routes
+   * them to the page-level message area instead.
+   *
+   * @return array
+   *   Fieldset definitions keyed by element type, each carrying a `#title`.
+   */
+  protected static function stateExamples(): array {
+    $invalid = [
+      '#errors' => t('This value is not valid.'),
+      '#validated' => TRUE,
+      '#parents' => ['preview_invalid'],
+    ];
+
+    $groups = [];
+
+    $groups['textfield'] = ['#title' => t('Text field')];
+    foreach ([
+      'default' => ['#title' => t('Default'), '#placeholder' => t('Placeholder...')],
+      'filled' => ['#title' => t('Filled'), '#default_value' => t('A value')],
+      'required' => ['#title' => t('Required'), '#required' => TRUE],
+      'disabled' => ['#title' => t('Disabled'), '#default_value' => t('A value'), '#disabled' => TRUE],
+      'readonly' => [
+        '#title' => t('Read only'),
+        '#default_value' => t('A value'),
+        '#attributes' => ['readonly' => 'readonly'],
+      ],
+      'invalid' => ['#title' => t('Invalid')] + $invalid + ['#default_value' => t('A value')],
+    ] as $key => $element) {
+      $groups['textfield'][$key] = ['#type' => 'textfield', '#tooltip' => FALSE] + $element;
+    }
+
+    $groups['select'] = ['#title' => t('Select')];
+    $options = ['one' => t('Option 1'), 'two' => t('Option 2')];
+    foreach ([
+      'default' => ['#title' => t('Default')],
+      'required' => ['#title' => t('Required'), '#required' => TRUE],
+      'disabled' => ['#title' => t('Disabled'), '#disabled' => TRUE],
+      'invalid' => ['#title' => t('Invalid')] + $invalid,
+    ] as $key => $element) {
+      $groups['select'][$key] = [
+        '#type' => 'select',
+        '#options' => $options,
+        '#empty_option' => t('- Select -'),
+        '#tooltip' => FALSE,
+      ] + $element;
+    }
+
+    $groups['textarea'] = ['#title' => t('Text area')];
+    foreach ([
+      'default' => ['#title' => t('Default'), '#placeholder' => t('Placeholder...')],
+      'disabled' => ['#title' => t('Disabled'), '#default_value' => t('A value'), '#disabled' => TRUE],
+      'invalid' => ['#title' => t('Invalid')] + $invalid + ['#default_value' => t('A value')],
+    ] as $key => $element) {
+      $groups['textarea'][$key] = ['#type' => 'textarea', '#tooltip' => FALSE] + $element;
+    }
+
+    $groups['boolean'] = ['#title' => t('Checkbox and radios')];
+    $groups['boolean']['checkbox'] = [
+      '#type' => 'checkbox',
+      '#title' => t('Default'),
+      '#tooltip' => FALSE,
+    ];
+    $groups['boolean']['checkbox_checked'] = [
+      '#type' => 'checkbox',
+      '#title' => t('Checked'),
+      '#default_value' => TRUE,
+      '#tooltip' => FALSE,
+    ];
+    $groups['boolean']['checkbox_disabled'] = [
+      '#type' => 'checkbox',
+      '#title' => t('Disabled'),
+      '#disabled' => TRUE,
+      '#tooltip' => FALSE,
+    ];
+    $groups['boolean']['radios'] = [
+      '#type' => 'radios',
+      '#title' => t('Radios'),
+      '#options' => $options,
+      '#default_value' => 'one',
+      '#tooltip' => FALSE,
+    ];
+    $groups['boolean']['radios_disabled'] = [
+      '#type' => 'radios',
+      '#title' => t('Radios (disabled)'),
+      '#options' => $options,
+      '#default_value' => 'one',
+      '#disabled' => TRUE,
+      '#tooltip' => FALSE,
+    ];
+
+    $groups['message'] = ['#title' => t('Inline alert message')];
+    $groups['message']['example'] = [
+      '#markup' => '<div class="form-item--alert-message">'
+      . t('The style a template supplies an inline message with. Core suppresses these on a form element, so nothing on a stock form reaches it — it is here so the style is reviewable rather than only asserted.')
+      . '</div>',
+    ];
+
+    return $groups;
+  }
+
+  /**
+   * Exists callback for the machine name example.
+   *
+   * The preview never saves, so nothing can collide.
+   *
+   * @return bool
+   *   Always FALSE.
+   */
+  public static function machineNameExists(): bool {
+    return FALSE;
   }
 
   /**

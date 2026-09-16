@@ -1,6 +1,6 @@
-neo_font.forms:
+neo_form.forms:
   word: forms
   icon: server
-neo_font.form:
+neo_form.form:
   word: form
   icon: server
