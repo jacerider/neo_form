@@ -39,6 +39,11 @@ class NeoFormScopeTest extends KernelTestBase {
   protected static $modules = [
     'system',
     'user',
+    // neo's linkit_resolver service references both of these, and the container
+    // checks its arguments at compile time whether or not a test ever reaches
+    // that code — without them this class cannot build a container at all.
+    'path_alias',
+    'linkit',
     'neo',
     'neo_settings',
     'neo_color',
