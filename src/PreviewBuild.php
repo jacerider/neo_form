@@ -680,6 +680,83 @@ final class PreviewBuild {
       ];
     }
 
+    // A multi-value field, which is the one widget that names itself with a
+    // table header instead of a label. That makes it the only place the label
+    // treatment and the help trigger have to be reproduced rather than
+    // inherited, so it is the one place they can silently drift — which is
+    // exactly what had happened before this example existed.
+    //
+    // Built from the theme hook rather than from a real field: the hook is what
+    // the styling keys on, and a demo that needed a configured field could not
+    // run on a site that has not got one.
+    $build['layouts']['multivalue'] = [
+      '#type' => 'fieldset',
+      '#title' => t('Multi-value'),
+    ];
+
+    // Required, and carrying help. The header should read as a field label —
+    // same size, weight and colour as a single-value label, with the same red
+    // marker — and the description should be a badge beside it rather than
+    // loose text under the table.
+    $build['layouts']['multivalue']['described'] = [
+      '#theme' => 'field_multiple_value_form',
+      '#cardinality_multiple' => TRUE,
+      '#title' => t('Featured items'),
+      '#required' => TRUE,
+      '#field_name' => 'neo_demo_described',
+      '#max_delta' => 1,
+      '#description' => t('These are the items shown in the feature list. Drag to reorder them.'),
+      // The id the description renders with and the table points at. The
+      // preprocess reads it straight off this array, so it has to be here.
+      '#attributes' => ['aria-describedby' => 'neo-demo-described--description'],
+    ];
+    foreach ([t('First item'), t('Second item')] as $delta => $value) {
+      $build['layouts']['multivalue']['described'][$delta] = [
+        '#type' => 'textfield',
+        '#title' => t('Featured items'),
+        '#title_display' => 'invisible',
+        '#default_value' => $value,
+        '_weight' => [
+          '#type' => 'weight',
+          '#title' => t('Weight for row @number', ['@number' => $delta + 1]),
+          '#title_display' => 'invisible',
+          '#delta' => 2,
+          '#default_value' => $delta,
+        ],
+      ];
+    }
+    $build['layouts']['multivalue']['described']['add_more'] = [
+      '#type' => 'submit',
+      '#value' => t('Add another item'),
+      '#neo_size' => 'xs',
+    ];
+
+    // The same widget with nothing to say: no badge, and no description under
+    // the table either. Here so the two can be compared, since the difference
+    // between them is a branch rather than a style.
+    $build['layouts']['multivalue']['plain'] = [
+      '#theme' => 'field_multiple_value_form',
+      '#cardinality_multiple' => TRUE,
+      '#title' => t('Related links'),
+      '#required' => FALSE,
+      '#field_name' => 'neo_demo_plain',
+      '#max_delta' => 0,
+      '#attributes' => [],
+      0 => [
+        '#type' => 'url',
+        '#title' => t('Related links'),
+        '#title_display' => 'invisible',
+        '#placeholder' => 'https://example.com',
+        '_weight' => [
+          '#type' => 'weight',
+          '#title' => t('Weight for row 1'),
+          '#title_display' => 'invisible',
+          '#delta' => 2,
+          '#default_value' => 0,
+        ],
+      ],
+    ];
+
     $build['layouts']['actions'] = [
       '#type' => 'actions',
     ];
