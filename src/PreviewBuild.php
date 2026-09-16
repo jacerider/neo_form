@@ -636,7 +636,12 @@ final class PreviewBuild {
     ];
     $build['layouts']['columns']['fields'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['grid', 'md:grid-cols-2', 'gap-form-item']],
+      // `form--grid`, not `grid gap-form-item`: the class pairs the gap with
+      // the item-margin reset it needs. Without that the two fields in a row
+      // sit 16px apart, because `.form--item` trims its margins with
+      // `:first-child` / `:last-child` and those match the ends of the whole
+      // set rather than of each row.
+      '#attributes' => ['class' => ['form--grid', 'md:grid-cols-2']],
     ];
     foreach ([
       'given' => t('Given name'),
@@ -718,13 +723,20 @@ final class PreviewBuild {
    *   The build array to process.
    * @param bool $isForm
    *   Whether a form builder is going to walk this build.
+   * @param string $prefix
+   *   The id prefix accumulated from this element's ancestors.
    */
-  protected static function processElements(array &$build, bool $isForm = TRUE): void {
+  protected static function processElements(array &$build, bool $isForm = TRUE, string $prefix = 'neo'): void {
     foreach (Element::children($build) as $key) {
       $element = &$build[$key];
       if (is_array($element)) {
+        $path = $prefix . '-' . str_replace('_', '-', (string) $key);
         if (isset($element['#type'])) {
-          $element['#id'] = $element['#id'] ?? 'neo-' . $key;
+          // The whole path, not the leaf key. Sizes are keyed `xs`…`xl` in
+          // every tab, so a leaf-only id gave the page a dozen `neo-md`s —
+          // and a duplicate id silently breaks the `for` on every label after
+          // the first, on the one page whose job is showing correct markup.
+          $element['#id'] = $element['#id'] ?? $path;
           // Only off-form. FormBuilder::handleInputElement() tests for the key
           // with array_key_exists(), not isset(), so stamping a NULL here tells
           // it the value is already resolved and it skips the element's own
@@ -738,7 +750,7 @@ final class PreviewBuild {
           $element['#title_display'] = $element['#title_display'] ?? 'before';
           $element['#description_display'] = $element['#description_display'] ?? 'after';
         }
-        self::processElements($element, $isForm);
+        self::processElements($element, $isForm, $path);
       }
     }
   }
@@ -768,6 +780,10 @@ final class PreviewBuild {
       '#parents' => ['preview_invalid'],
     ];
 
+    // Keys are prefixed with their group below, because processElements()
+    // derives `#id` from the array key: without it every group's `default`,
+    // `required` and `invalid` would collide on `neo-default` and friends, and
+    // a duplicate id breaks the `for` on the second label that uses it.
     $groups = [];
 
     $groups['textfield'] = ['#title' => t('Text field')];
@@ -783,7 +799,7 @@ final class PreviewBuild {
       ],
       'invalid' => ['#title' => t('Invalid')] + $invalid + ['#default_value' => t('A value')],
     ] as $key => $element) {
-      $groups['textfield'][$key] = ['#type' => 'textfield', '#tooltip' => FALSE] + $element;
+      $groups['textfield']['textfield_' . $key] = ['#type' => 'textfield', '#tooltip' => FALSE] + $element;
     }
 
     $groups['select'] = ['#title' => t('Select')];
@@ -794,7 +810,7 @@ final class PreviewBuild {
       'disabled' => ['#title' => t('Disabled'), '#disabled' => TRUE],
       'invalid' => ['#title' => t('Invalid')] + $invalid,
     ] as $key => $element) {
-      $groups['select'][$key] = [
+      $groups['select']['select_' . $key] = [
         '#type' => 'select',
         '#options' => $options,
         '#empty_option' => t('- Select -'),
@@ -808,35 +824,35 @@ final class PreviewBuild {
       'disabled' => ['#title' => t('Disabled'), '#default_value' => t('A value'), '#disabled' => TRUE],
       'invalid' => ['#title' => t('Invalid')] + $invalid + ['#default_value' => t('A value')],
     ] as $key => $element) {
-      $groups['textarea'][$key] = ['#type' => 'textarea', '#tooltip' => FALSE] + $element;
+      $groups['textarea']['textarea_' . $key] = ['#type' => 'textarea', '#tooltip' => FALSE] + $element;
     }
 
     $groups['boolean'] = ['#title' => t('Checkbox and radios')];
-    $groups['boolean']['checkbox'] = [
+    $groups['boolean']['state_checkbox'] = [
       '#type' => 'checkbox',
       '#title' => t('Default'),
       '#tooltip' => FALSE,
     ];
-    $groups['boolean']['checkbox_checked'] = [
+    $groups['boolean']['state_checkbox_checked'] = [
       '#type' => 'checkbox',
       '#title' => t('Checked'),
       '#default_value' => TRUE,
       '#tooltip' => FALSE,
     ];
-    $groups['boolean']['checkbox_disabled'] = [
+    $groups['boolean']['state_checkbox_disabled'] = [
       '#type' => 'checkbox',
       '#title' => t('Disabled'),
       '#disabled' => TRUE,
       '#tooltip' => FALSE,
     ];
-    $groups['boolean']['radios'] = [
+    $groups['boolean']['state_radios'] = [
       '#type' => 'radios',
       '#title' => t('Radios'),
       '#options' => $options,
       '#default_value' => 'one',
       '#tooltip' => FALSE,
     ];
-    $groups['boolean']['radios_disabled'] = [
+    $groups['boolean']['state_radios_disabled'] = [
       '#type' => 'radios',
       '#title' => t('Radios (disabled)'),
       '#options' => $options,
@@ -846,7 +862,7 @@ final class PreviewBuild {
     ];
 
     $groups['message'] = ['#title' => t('Inline alert message')];
-    $groups['message']['example'] = [
+    $groups['message']['state_message'] = [
       '#markup' => '<div class="form-item--alert-message">'
       . t('The style a template supplies an inline message with. Core suppresses these on a form element, so nothing on a stock form reaches it — it is here so the style is reviewable rather than only asserted.')
       . '</div>',
