@@ -19,6 +19,6 @@
   "require": {
     "drupal/core": "^10.3 || ^11",
     "jacerider/neo": "^1",
-    "jacerider/neo_color": "^1"
+    "jacerider/neo_color": "^2"
   }
 }

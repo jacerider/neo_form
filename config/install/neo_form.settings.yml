@@ -6,27 +6,27 @@ themes:
     item:
       primary_color: primary-500
       primary_active_color: primary-600
-      base_color: base-0
-      base_50_color: base-50
-      base_100_color: base-100
-      base_200_color: base-200
-      accent_color: base-400
-      content_color: base-900
-      label_color: base-600
-      description_color: base-400
-      placeholder_color: base-700
+      base_color: neutral-0
+      base_50_color: neutral-50
+      base_100_color: neutral-100
+      base_200_color: neutral-200
+      accent_color: neutral-400
+      content_color: neutral-900
+      label_color: neutral-600
+      description_color: neutral-400
+      placeholder_color: neutral-700
       ring_color: primary-600
-      border_color: base-300
-      border_color_hover: base-400
-      border_color_focus: base-400
+      border_color: neutral-300
+      border_color_hover: neutral-400
+      border_color_focus: neutral-400
       border_width: 2px
       border_radius: 0.25rem
       spacing: 1rem
       inner_spacing: 1
     btn:
       border_radius: 0.25rem
-      bg_color: base-500
-      bg_color_hover: base-700
+      bg_color: neutral-500
+      bg_color_hover: neutral-700
       border_color: ''
       border_color_hover: ''
     btn_primary:
